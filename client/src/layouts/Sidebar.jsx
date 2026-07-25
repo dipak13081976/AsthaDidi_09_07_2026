@@ -120,8 +120,8 @@ const Sidebar = () => {
   return (
     <aside style={styles.sidebar}>
       <div style={styles.brandWrapper}>
-        <img src="/logo.png" alt="SHEVA ASHARM Logo" style={styles.brandLogo} />{" "}
-        SHEVA ASHARM
+        <img src="/logo.png" alt="Sheva Ashram Logo" style={styles.brandLogo} />{" "}
+        Sheva Ashram
       </div>
 
       <ul style={styles.menuList}>
