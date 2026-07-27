@@ -51,7 +51,12 @@ export const asthaMaaSchema = z.object({
     .string()
     .regex(indianZipRegex, "Valid 6-digit Pincode required")
     .length(6, "Must be exactly 6 digits"),
-  mobileNo: z.string().regex(indianPhoneRegex, "Valid Indian phone required"),
+  mobileNo: z
+    .string()
+    .trim()
+    .refine((value) => value === "" || indianPhoneRegex.test(value), {
+      message: "Valid Indian phone required",
+    }),
   email: z
     .string()
     .email("Please enter a valid email address")
@@ -63,7 +68,12 @@ export const asthaMaaSchema = z.object({
   accountNo: z.string().trim().optional(),
   ifsCode: z.string().trim().optional(),
   panNo: z.string().trim().optional(),
-  aadharNo: z.string().trim().optional(),
+  aadharNo: z
+    .string()
+    .trim()
+    .refine((value) => value === "" || /^\d{12}$/.test(value), {
+      message: "Aadhar No must be exactly 12 digits",
+    }),
 });
 
 const AsthaMaaForm = ({ onSuccess, externalFilters }) => {
@@ -216,7 +226,7 @@ const AsthaMaaForm = ({ onSuccess, externalFilters }) => {
       return;
     }
 
-    // ✅ FIXED: Checks only Email ID and Contact Number for duplicates
+    // ✅ FIXED: Checks Email ID and optional Contact Number for duplicates
     const checks = [
       {
         table: "asthama_reg",
@@ -224,12 +234,16 @@ const AsthaMaaForm = ({ onSuccess, externalFilters }) => {
         value: data.email,
         label: "Email ID",
       },
-      {
-        table: "asthama_reg",
-        column: "AsthaMaContactNo",
-        value: data.mobileNo,
-        label: "Contact Number",
-      },
+      ...(data.mobileNo?.trim()
+        ? [
+            {
+              table: "asthama_reg",
+              column: "AsthaMaContactNo",
+              value: data.mobileNo.trim(),
+              label: "Contact Number",
+            },
+          ]
+        : []),
     ];
 
     if (!(await validateUniqueFields(checks))) return;
@@ -256,7 +270,7 @@ const AsthaMaaForm = ({ onSuccess, externalFilters }) => {
       AsthaMaGramPanchayet: data.gramPanchayet || "",
       AsthaMaVillage: data.village || "",
       AsthaMaPincode: parseInt(data.pinCode),
-      AsthaMaContactNo: data.mobileNo,
+      AsthaMaContactNo: data.mobileNo?.trim() || "",
       AsthaMaMailId: data.email,
       AsthaMaSignupUserName: data.userName,
       AsthaMaSignupEmail: data.email,
@@ -267,7 +281,7 @@ const AsthaMaaForm = ({ onSuccess, externalFilters }) => {
       AsthaMaBankAcctNo: data.accountNo || "0",
       AsthaMaIFSCode: data.ifsCode || "",
       AsthaMaPanNo: data.panNo || "",
-      AsthaMaAadharNo: data.aadharNo || "",
+      AsthaMaAadharNo: data.aadharNo?.trim() || "",
       AsthaMaJoiningAmt: parseInt(data.joiningAmount) || 105,
       AsthaMaWalletBalance: parseInt(data.walletBalance) || 0,
       StateNGORegId:
@@ -710,16 +724,27 @@ const AsthaMaaForm = ({ onSuccess, externalFilters }) => {
               control={control}
               render={({ field }) => (
                 <FormInput
-                  label={
-                    <>
-                      Contact Number <span style={{ color: "#ff3e1d" }}>*</span>
-                    </>
-                  }
+                  label="Contact Number"
                   id="mobileNo"
                   error={errors.mobileNo}
                   placeholder="Mobile No."
                   type="tel"
                   maxLength={15}
+                  {...field}
+                />
+              )}
+            />
+            <Controller
+              name="aadharNo"
+              control={control}
+              render={({ field }) => (
+                <FormInput
+                  label="Aadhar No"
+                  id="aadharNo"
+                  error={errors.aadharNo}
+                  placeholder="Aadhar No"
+                  type="text"
+                  maxLength={12}
                   {...field}
                 />
               )}

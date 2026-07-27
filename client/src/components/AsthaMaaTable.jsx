@@ -168,7 +168,7 @@ const AsthaMaaModal = ({ member, mode, onClose, onSuccess }) => {
   };
 
   const onSubmit = async (data) => {
-    // ✅ FIXED: Checks only Email ID and Contact Number for duplicates
+    // ✅ FIXED: Checks Email ID and optional Contact Number for duplicates
     const checks = [
       {
         table: "asthama_reg",
@@ -178,14 +178,18 @@ const AsthaMaaModal = ({ member, mode, onClose, onSuccess }) => {
         idValue: member.AsthaMaRegId,
         label: "Email ID",
       },
-      {
-        table: "asthama_reg",
-        column: "AsthaMaContactNo",
-        value: data.mobileNo,
-        idColumn: "AsthaMaRegId",
-        idValue: member.AsthaMaRegId,
-        label: "Contact Number",
-      },
+      ...(data.mobileNo?.trim()
+        ? [
+            {
+              table: "asthama_reg",
+              column: "AsthaMaContactNo",
+              value: data.mobileNo.trim(),
+              idColumn: "AsthaMaRegId",
+              idValue: member.AsthaMaRegId,
+              label: "Contact Number",
+            },
+          ]
+        : []),
     ];
 
     if (!(await validateUniqueFields(checks))) return;
@@ -209,7 +213,7 @@ const AsthaMaaModal = ({ member, mode, onClose, onSuccess }) => {
       AsthaMaGramPanchayet: data.gramPanchayet || "",
       AsthaMaVillage: data.village || "",
       AsthaMaPincode: parseInt(data.pinCode),
-      AsthaMaContactNo: data.mobileNo,
+      AsthaMaContactNo: data.mobileNo?.trim() || "",
       AsthaMaMailId: data.email,
       AsthaMaSignupUserName: data.userName,
       AsthaMaSignupEmail: data.email,
@@ -219,7 +223,7 @@ const AsthaMaaModal = ({ member, mode, onClose, onSuccess }) => {
       AsthaMaBankAcctNo: data.accountNo || "0",
       AsthaMaIFSCode: data.ifsCode || "",
       AsthaMaPanNo: data.panNo || "",
-      AsthaMaAadharNo: data.aadharNo,
+      AsthaMaAadharNo: data.aadharNo?.trim() || "",
       AsthaMaJoiningAmt: parseInt(data.joiningAmount) || 105,
       AsthaMaWalletBalance: parseInt(data.walletBalance) || 0,
     };
@@ -552,9 +556,28 @@ const AsthaMaaModal = ({ member, mode, onClose, onSuccess }) => {
                 control={control}
                 render={({ field }) => (
                   <FormInput
-                    label="Contact Number *"
+                    label="Contact Number"
                     id="edit_mobileNo"
                     error={errors.mobileNo}
+                    placeholder="Mobile No."
+                    type="tel"
+                    maxLength={15}
+                    disabled={isView}
+                    {...field}
+                  />
+                )}
+              />
+              <Controller
+                name="aadharNo"
+                control={control}
+                render={({ field }) => (
+                  <FormInput
+                    label="Aadhar No"
+                    id="edit_aadharNo"
+                    error={errors.aadharNo}
+                    placeholder="Aadhar No"
+                    type="text"
+                    maxLength={12}
                     disabled={isView}
                     {...field}
                   />

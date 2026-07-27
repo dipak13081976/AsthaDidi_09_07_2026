@@ -8,6 +8,8 @@ import Login from "./pages/Login";
 import RoleManagement from "./pages/RoleManagement";
 import AccessControl from "./pages/AccessControl";
 import ProductDistribution from "./pages/ProductDistribution";
+import ReportGeneration from "./pages/ReportGeneration";
+import CreateToken from "./pages/CreateToken";
 // ✅ IMPORT NEW LOCATION PAGES
 import StateManagement from "./pages/StateManagement";
 import DistrictManagement from "./pages/DistrictManagement";
@@ -22,11 +24,20 @@ const App = () => {
       const userStr = localStorage.getItem("loggedInUser");
       if (!userStr) return "";
       const user = JSON.parse(userStr);
-      return (user.role || user.UserSignUpRole || "").toLowerCase();
+      return String(user.role || user.UserSignUpRole || "")
+        .trim()
+        .toLowerCase();
     } catch {
       return "";
     }
   };
+
+  const renderDeveloperPage = (page) =>
+    getLoggedInRole() === "developer" ? (
+      page
+    ) : (
+      <Navigate to="/account-settings/account" replace />
+    );
 
   const styles = {
     appContainer: {
@@ -87,6 +98,16 @@ const App = () => {
                             <ProductDistribution />
                           )
                         }
+                      />
+
+                      <Route
+                        path="/reports"
+                        element={renderDeveloperPage(<ReportGeneration />)}
+                      />
+
+                      <Route
+                        path="/create-token"
+                        element={renderDeveloperPage(<CreateToken />)}
                       />
 
                       <Route

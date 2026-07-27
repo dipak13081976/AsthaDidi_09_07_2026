@@ -123,10 +123,45 @@ const styles = {
   footerLink: { color: "#696cff", textDecoration: "none", cursor: "pointer" },
 };
 
+const developerRoleOption = {
+  UserInfoId: "developer",
+  UserType: "Developer",
+  UserRole: "Superadmin",
+  ActStatus: 1,
+};
+
+const normalizeRoleName = (value) => String(value || "").trim().toLowerCase();
+
+const prepareRoleOptions = (data) => {
+  const roleList = Array.isArray(data) ? [...data] : [];
+  const hasDeveloper = roleList.some(
+    (role) =>
+      normalizeRoleName(role.UserType) ===
+      normalizeRoleName(developerRoleOption.UserType),
+  );
+
+  if (!hasDeveloper) roleList.push(developerRoleOption);
+
+  const seenRoleNames = new Set();
+  return roleList
+    .filter((role) => {
+      const roleName = normalizeRoleName(role.UserType);
+      if (!roleName || seenRoleNames.has(roleName)) return false;
+      seenRoleNames.add(roleName);
+      return true;
+    })
+    .map((role) =>
+      normalizeRoleName(role.UserType) ===
+      normalizeRoleName(developerRoleOption.UserType)
+        ? { ...role, UserType: developerRoleOption.UserType }
+        : role,
+    );
+};
+
 // ==========================================
 // LOGIN FORM COMPONENT
 // ==========================================
-const LoginForm = ({ onLogin }) => {
+const LoginForm = ({ onLogin, onToggleView }) => {
   const navigate = useNavigate();
   const [showPassword, setShowPassword] = useState(false);
 
@@ -143,7 +178,7 @@ const LoginForm = ({ onLogin }) => {
         if (!res.ok) throw new Error("Failed to fetch roles");
         return res.json();
       })
-      .then((data) => setRoles(data))
+      .then((data) => setRoles(prepareRoleOptions(data)))
       .catch((err) => console.error("Error fetching roles: ", err));
   }, []);
 
@@ -206,7 +241,7 @@ const LoginForm = ({ onLogin }) => {
               Select your role...
             </option>
             {roles.map((r) => (
-              <option key={r.UserInfoId} value={r.UserType}>
+              <option key={`${r.UserInfoId}-${r.UserType}`} value={r.UserType}>
                 {r.UserType}
               </option>
             ))}
@@ -261,6 +296,13 @@ const LoginForm = ({ onLogin }) => {
           Sign in
         </button>
       </form>
+
+      <p style={styles.footerText}>
+        New on our platform?{" "}
+        <span onClick={onToggleView} style={styles.footerLink}>
+          Create an account
+        </span>
+      </p>
     </div>
   );
 };
@@ -286,7 +328,11 @@ const SignupForm = ({ onToggleView }) => {
         return res.json();
       })
       .then((data) =>
-        setRoles(data.filter((role) => role.UserType !== "National NGO")),
+        setRoles(
+          prepareRoleOptions(data).filter(
+            (role) => normalizeRoleName(role.UserType) !== "national ngo",
+          ),
+        ),
       )
       .catch((err) => console.error("Error fetching roles: ", err));
   }, []);
@@ -349,7 +395,7 @@ const SignupForm = ({ onToggleView }) => {
               Select your role...
             </option>
             {roles.map((r) => (
-              <option key={r.UserInfoId} value={r.UserType}>
+              <option key={`${r.UserInfoId}-${r.UserType}`} value={r.UserType}>
                 {r.UserType}
               </option>
             ))}
@@ -443,7 +489,10 @@ const Login = ({ onLogin }) => {
   return (
     <div style={styles.container}>
       {isLoginView ? (
-        <LoginForm onLogin={handleLogin} />
+        <LoginForm
+          onLogin={handleLogin}
+          onToggleView={() => setIsLoginView(false)}
+        />
       ) : (
         <SignupForm onToggleView={() => setIsLoginView(true)} />
       )}

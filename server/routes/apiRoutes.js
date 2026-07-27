@@ -3,6 +3,8 @@ const router = express.Router();
 
 const authController = require("../controllers/authController");
 const formController = require("../controllers/formController");
+const reportController = require("../controllers/reportController");
+const supportTokenController = require("../controllers/supportTokenController");
 
 // --- AUTHENTICATION & ROLE MANAGEMENT ROUTES ---
 router.post("/signup", authController.signup);
@@ -71,5 +73,17 @@ router.get(
 router.get("/supervisors-by-dist/:distId", formController.getSupervisorsByDist);
 router.get("/distribution-history", formController.getDistributionHistory);
 router.post("/distribute", formController.distributeProduct);
+
+// --- REPORT GENERATION ROUTES ---
+router.get("/reports/tables", reportController.getReportTables);
+router.get("/reports/:format/:table", reportController.downloadReport);
+
+// --- SUPPORT TOKEN ROUTES ---
+router.get("/support-tokens", supportTokenController.getSupportTokens);
+router.post("/support-tokens", supportTokenController.createSupportToken);
+router.get(
+  "/support-tokens/summary",
+  supportTokenController.getSupportTokenSummary,
+);
 
 module.exports = router;

@@ -24,9 +24,10 @@ const Sidebar = () => {
   }, []);
 
   // Check roles (case-insensitive for safety)
-  const isDeveloper = userRole.toLowerCase() === "developer";
-  const isAsthaMaa = userRole.toLowerCase() === "astha maa";
-  const isNationalNgo = userRole.toLowerCase() === "national ngo";
+  const normalizedUserRole = userRole.trim().toLowerCase();
+  const isDeveloper = normalizedUserRole === "developer";
+  const isAsthaMaa = normalizedUserRole === "astha maa";
+  const isNationalNgo = normalizedUserRole === "national ngo";
 
   const styles = {
     sidebar: {
@@ -86,6 +87,15 @@ const Sidebar = () => {
       transition: "all 0.2s",
     }),
     menuItemLeft: { display: "flex", alignItems: "center" },
+    hashIcon: {
+      display: "inline-flex",
+      alignItems: "center",
+      justifyContent: "center",
+      width: "16px",
+      marginRight: "8px",
+      fontWeight: "700",
+      lineHeight: 1,
+    },
 
     subMenuContainer: (isOpen) => ({
       overflow: "hidden",
@@ -120,8 +130,8 @@ const Sidebar = () => {
   return (
     <aside style={styles.sidebar}>
       <div style={styles.brandWrapper}>
-        <img src="/logo.png" alt="Sheva Ashram Logo" style={styles.brandLogo} />{" "}
-        Sheva Ashram
+        <img src="/logo.png" alt="SHEVA ASHARM Logo" style={styles.brandLogo} />{" "}
+        SHEVA ASHARM
       </div>
 
       <ul style={styles.menuList}>
@@ -148,6 +158,18 @@ const Sidebar = () => {
           </NavLink>
         </div>
 
+        {isDeveloper && (
+          <NavLink to="/create-token" style={styles.link}>
+            {({ isActive }) => (
+              <li style={styles.menuItem(isActive)}>
+                <div style={styles.menuItemLeft}>
+                  <span style={styles.hashIcon}>#</span>Create Token
+                </div>
+              </li>
+            )}
+          </NavLink>
+        )}
+
         {/* --- 2. PRODUCT DISTRIBUTION (MAIN MENU) --- */}
         {!isAsthaMaa && !isNationalNgo && (
           <NavLink to="/product-distribution" style={styles.link}>
@@ -156,6 +178,19 @@ const Sidebar = () => {
                 <div style={styles.menuItemLeft}>
                   <span style={{ marginRight: "10px" }}>📦</span> Product
                   Distribution
+                </div>
+              </li>
+            )}
+          </NavLink>
+        )}
+
+        {isDeveloper && (
+          <NavLink to="/reports" style={styles.link}>
+            {({ isActive }) => (
+              <li style={styles.menuItem(isActive)}>
+                <div style={styles.menuItemLeft}>
+                  <span style={{ marginRight: "10px" }}>📊</span> Report
+                  Generate
                 </div>
               </li>
             )}

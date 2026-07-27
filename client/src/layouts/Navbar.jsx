@@ -16,11 +16,13 @@ const Navbar = () => {
   const [profileImage, setProfileImage] = useState("");
   const [userRole, setUserRole] = useState("");
   const [userName, setUserName] = useState(""); // ✅ Added state to hold the user's name
+  const [supportTokenCount, setSupportTokenCount] = useState(0);
   const dropdownRef = useRef(null);
 
   // Default placeholder if no image is uploaded
   const DUMMY_AVATAR =
     "https://api.dicebear.com/8.x/initials/svg?seed=User&backgroundColor=e1e4e8";
+  const isDeveloper = userRole.trim().toLowerCase() === "developer";
 
   useEffect(() => {
     // 1. Get the current logged-in user from localStorage
@@ -28,6 +30,10 @@ const Navbar = () => {
 
     if (userStr) {
       const user = JSON.parse(userStr);
+      const roleName = String(user.role || user.UserSignUpRole || "")
+        .trim()
+        .toLowerCase();
+      const fallbackAvatar = `https://api.dicebear.com/8.x/initials/svg?seed=${user.SignupUserName || user.username || "User"}&backgroundColor=696cff`;
 
       // ✅ Set the role and the specific SignupUserName to display in the Navbar
       setUserRole(user.role || user.UserSignUpRole || "");
@@ -35,9 +41,19 @@ const Navbar = () => {
 
       // 2. Fetch their specific profile image from the database
       const fetchProfileImage = async () => {
+        if (roleName !== "astha didi") {
+          setProfileImage(fallbackAvatar);
+          return;
+        }
+
         try {
           const res = await fetch(`${API_BASE_URL}/asthadidi`);
           const data = await res.json();
+
+          if (!res.ok || !Array.isArray(data)) {
+            setProfileImage(fallbackAvatar);
+            return;
+          }
 
           // Match the record created by this user's email
           const userRegInfo = data.find(
@@ -50,9 +66,7 @@ const Navbar = () => {
             setProfileImage(cleanImage);
           } else {
             // Create a nice fallback avatar using their username
-            setProfileImage(
-              `https://api.dicebear.com/8.x/initials/svg?seed=${user.SignupUserName || user.username || "User"}&backgroundColor=696cff`,
-            );
+            setProfileImage(fallbackAvatar);
           }
         } catch (error) {
           console.error("Failed to fetch profile image from DB", error);
@@ -75,6 +89,36 @@ const Navbar = () => {
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
+
+  useEffect(() => {
+    if (!isDeveloper) {
+      setSupportTokenCount(0);
+      return undefined;
+    }
+
+    const fetchSupportTokenSummary = async () => {
+      try {
+        const response = await fetch(`${API_BASE_URL}/support-tokens/summary`);
+        if (!response.ok) return;
+        const data = await response.json();
+        setSupportTokenCount(Number(data.openTokenCount) || 0);
+      } catch (error) {
+        console.error("Failed to fetch support token summary", error);
+      }
+    };
+
+    fetchSupportTokenSummary();
+    const intervalId = window.setInterval(fetchSupportTokenSummary, 60000);
+    window.addEventListener("support-token-created", fetchSupportTokenSummary);
+
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener(
+        "support-token-created",
+        fetchSupportTokenSummary,
+      );
+    };
+  }, [isDeveloper]);
 
   // 4. Handle Logout functionality
   const handleLogout = () => {
@@ -134,6 +178,38 @@ const Navbar = () => {
       display: "flex",
       alignItems: "center",
       boxShadow: "0 1px 2px rgba(0,0,0,0.05)",
+    },
+    tokenNotification: {
+      position: "relative",
+      display: "inline-flex",
+      alignItems: "center",
+      justifyContent: "center",
+      width: "38px",
+      height: "38px",
+      borderRadius: "6px",
+      border: "1px solid #d9dee3",
+      color: "#566a7f",
+      backgroundColor: "#ffffff",
+      fontSize: "18px",
+      fontWeight: "600",
+    },
+    tokenBadge: {
+      position: "absolute",
+      top: "-7px",
+      right: "-7px",
+      minWidth: "18px",
+      height: "18px",
+      padding: "0 5px",
+      borderRadius: "10px",
+      backgroundColor: "#ff3e1d",
+      color: "#ffffff",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      fontSize: "11px",
+      fontWeight: "700",
+      lineHeight: 1,
+      boxSizing: "border-box",
     },
     avatarContainer: {
       position: "relative",
@@ -211,6 +287,17 @@ const Navbar = () => {
       </div>
 
       <div style={styles.rightControls}>
+        {isDeveloper && (
+          <div style={styles.tokenNotification} title="Open support tokens">
+            🔔
+            {supportTokenCount > 0 && (
+              <span style={styles.tokenBadge}>
+                {supportTokenCount > 99 ? "99+" : supportTokenCount}
+              </span>
+            )}
+          </div>
+        )}
+
         {/* ✅ DISPLAY LOGGED IN USERNAME */}
         {userName && <div style={styles.nameBadge}>👤 {userName}</div>}
 
